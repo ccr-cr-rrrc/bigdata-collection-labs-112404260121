@@ -152,7 +152,7 @@ basic_df.head(10)
 
 ## 第三阶段：滚动采集与邮件ID去重（第5—6课时）
 
-本阶段单元 7—9 已在本机真实运行并通过（Playwright 1.62.0 + Python 3.12.3），3 批共采集到 90 条唯一邮件。
+本阶段单元 7—9 已在本机真实运行并通过（Playwright 1.62.0 + Python 3.12.3），3 批共采集到 22 条唯一邮件。
 
 ### 1. 滚动与等待
 
@@ -164,7 +164,7 @@ basic_df.head(10)
 
 ![图 6　滚动采集与三批日志](images/exp3_06_scroll.png)
 
-图 6：单元 7 的 `SCROLL_CSS = ".mail-list-page .ui-float-scroll-body"`、`next_top = min(top + height, full_height - height)` 与 `wait_for_function` 传旧 ID 比对处用红框标出；下方为单元 8 的真实日志 `第1批，新增31` / `第2批，新增30` / `第3批，新增29`，累计 90，以及 `CSV记录数： 90` / `唯一ID数： 90` / `重复ID数： 0`。
+图 6：单元 7 的 `SCROLL_CSS = ".mail-list-page .ui-float-scroll-body"`、`next_top = min(top + height, full_height - height)` 与 `wait_for_function` 传旧 ID 比对处用红框标出；下方为单元 8 的真实日志 `第1批，新增9` / `第2批，新增6` / `第3批，新增7`，累计 22，以及 `CSV记录数： 22` / `唯一ID数： 22` / `重复ID数： 0`。
 
 ### 2. 邮件ID与去重
 
@@ -178,22 +178,22 @@ basic_df.head(10)
 
 | 批次 | 本批新增唯一邮件数 | 累计唯一邮件数 |
 |---|---|---|
-| 1 | 31 | 31 |
-| 2 | 30 | 61 |
-| 3 | 29 | 90 |
+| 1 | 9 | 9 |
+| 2 | 6 | 15 |
+| 3 | 7 | 22 |
 
-- 原始CSV：`private_data/mail_pages.csv`（已生成，10070 字节）
-- 公开CSV：`data/mail_pages_public.csv`（已生成，7496 字节，5 列 90 行；全虚构值，邮箱统一 `example.*`，邮件ID 用 `PUB0001`—`PUB0090`，未复制原始文件）
+- 原始CSV：`private_data/mail_pages.csv`（已生成，2507 字节）
+- 公开CSV：`data/mail_pages_public.csv`（已生成，1826 字节，5 列 22 行；全虚构值，邮箱统一 `example.com`，邮件ID 用 `PUB0001`—`PUB0022`，未复制原始文件）
 - CSV列数及表头：5 列 —— 邮件ID、发件人、邮箱、主题、时间
-- CSV数据行数：90
-- 唯一ID数量：90
+- CSV数据行数：22
+- 唯一ID数量：22
 - 重复ID数量：0
 - 在同一运行中重复采集已有批次，新增条数：0（取 `page_records[:5]` 的 5 个 ID 重放，全部被 `seen_ids` 跳过）
 - 重复采集后，CSV是否增加记录：否。`before == page_path.read_bytes()` 返回 `True`，两次落盘的字节完全一致。
 
 ![图 8　去重统计与重复采集验证](images/exp3_08_dedup_result.png)
 
-图 8：单元 8 输出 `CSV记录数： 90`、`唯一ID数： 90`、`重复ID数： 0`，三者相等且重复为 0；单元 9 输出 `重复采集新增： 0`、`CSV内容未变： True`。同一次运行内复用 `seen_ids` 重放 5 个已采 ID，一条也未新增，两次落盘字节完全一致。
+图 8：单元 8 输出 `CSV记录数： 22`、`唯一ID数： 22`、`重复ID数： 0`，三者相等且重复为 0；单元 9 输出 `重复采集新增： 0`、`CSV内容未变： True`。同一次运行内复用 `seen_ids` 重放 5 个已采 ID，一条也未新增，两次落盘字节完全一致。
 
 说明：为什么这项验证能证明去重，而仅仅关闭程序后重新覆盖CSV不能证明？
 
@@ -201,66 +201,66 @@ basic_df.head(10)
 
 ## 第四阶段：邮件详情与正文采集（第7—8课时）
 
-本阶段单元 10—13（含选做单元 13）已在本机真实运行并通过：`In [36]` 单元 10、`In [38]` 单元 11、`In [39]` 单元 12、`In [43]` 单元 13。
+本阶段单元 10—13（含选做单元 13）已在本机真实运行并通过，并在单元 10 后增加 Shadow DOM 补充单元；老师原始示例代码保持不变。
 
 ### 1. 进入详情并返回
 
 - 试采CSV本地路径：`private_data/mail_details_trial.csv`（已生成，3 行，仅本地核对）
 - 先行测试的3封邮件代号：列表前 3 封（以「第 1 / 2 / 3 条」指代，不写出真实主题）
 - 点击详情的定位方式：`await get_row(mail_id).locator(SUBJECT_CSS).click()` —— 先用 `data-mailid` 重新定位该行，再点行内 `.mail-subject`
-- 正文容器选择器：`BODY_CSS = ".mail-detail-content"`。连内核实测全页**唯一**（1216 × 1573），`inner_text()` 可读到多段文字；页面是**同一文档内的阅读窗格**（URL 仍是 `#/list/1`，`page.frames` 只有 1 个），不是 iframe
+- 正文容器选择器：`BODY_CSS = ".mail-detail-content"`。连内核实测全页**唯一**，页面是**同一文档内的阅读窗格**（URL 仍是 `#/list/1`，`page.frames` 只有 1 个），不是 iframe。新版 QQ 邮箱把真正正文放在内层 `.xmail-html-render-shadow-wrap > div` 的 Shadow DOM 中，普通 `inner_text()` 只能得到空字符串，必须穿透 `host.shadowRoot` 读取。
 - 返回列表和恢复位置的方法：`await page.get_by_text(BACK_TEXT, exact=True).click()`，`BACK_TEXT = "返回"`（实测全页唯一，不会误命中「回复」「上一封」）；返回后用 `await get_box().evaluate("(box, value) => box.scrollTop = value", top)` 把进入详情前记下的 `scrollTop` 写回，最后 `await get_row(mail_id).wait_for(state="attached")` 等该行重新挂载
 - 怎样重新定位滚动后的元素：不保存旧的元素对象；`get_ids()` 一次读出整批 `data-mailid`，每封用 `get_row(mail_id)` 重新查。`read_detail()` 用 `finally` 包住返回与恢复，保证读正文报错也会回列表，否则下一封找不到行、整个循环会崩
 
-**两个容易踩的坑**：① `body_node.wait_for(state="attached")` 而不是 `"visible"` —— 正文容器高 1573px，必然超出视口，只要节点进入 DOM 即可；② 必须恢复 `scrollTop` —— 虚拟列表只渲染可见行，不回滚的话后面几十封的行根本不在 DOM 里。
+**三个容易踩的坑**：① `body_node.wait_for(state="attached")` 而不是 `"visible"`，正文容器可能超出视口，只要节点进入 DOM 即可；② 正文位于 Shadow DOM，必须等待 `shadowRoot` 有文本并用 `TreeWalker` 排除 `style/script/noscript` 后读取；③ 必须恢复 `scrollTop`，虚拟列表只渲染可见行，不回滚会导致后续邮件不在 DOM 中。
 
 ![图 9　进入详情并返回的关键代码](images/exp3_09_detail.png)
 
-图 9：单元 10 定义 `BODY_CSS = ".mail-detail-content"`、`BACK_TEXT = "返回"`，红框标出 `body_node.wait_for(state="attached")`（正文超视口，只要进 DOM 即可）、`inner_text()`，以及 `finally` 中的返回点击与 `evaluate("(box, value) => box.scrollTop = value", top)` 恢复滚动位置。
+图 9：单元 10 定义 `BODY_CSS = ".mail-detail-content"`、`BACK_TEXT = "返回"`；补充单元定位 `.xmail-html-render-shadow-wrap > div`，等待并读取 `host.shadowRoot`，同时用 `finally` 返回列表、恢复 `scrollTop` 并重新等待邮件行挂载。
 
 ### 2. 接入批次循环并核对
 
-- 计划采集批次：3 批（`collect_batches()` 默认 `range(3)`），3 批全部完成且均有新增（31 / 30 / 29），未提前到末尾
+- 计划采集批次：3 批（`collect_batches()` 默认 `range(3)`），3 批全部完成且均有新增（9 / 6 / 7），未提前到末尾
 - 正文CSV列数及表头：**7 列** —— 邮件ID、发件人、邮箱、主题、时间、正文、附件文件
-- 实际保存正文记录数：**90**（输出 `正文CSV记录数： 90`）
-- 有可见文字的正文数：**90**（逐行检查 `正文` 列非空；长度最小 93、最大 2698、中位数 482）
-- 空正文或失败数及原因：**0**。最长 2698 字含多段换行；最短 93 字也是有效内容，未遇到纯图片导致的空正文（若遇到则按指导书如实注明，不要求 OCR）
-- 与阶段3邮件ID范围不同的原因：**一致**。两阶段都从收件箱顶部重新点 `inbox`、滚动 3 批、用同一 `data-mailid` 与 `seen_ids` 去重；`mail_pages.csv` 与 `mail_details.csv` 均为 90 条，正文 CSV 的 `重复ID数： 0`
-- 原始CSV：`private_data/mail_details.csv`（已生成，124705 字节）
-- 公开CSV：`data/mail_details_public.csv`（已生成，333204 字节，7 列 90 行；正文为虚构段落，长度 92~2568 字，附件列仅 3 行有示例路径，未复制任何真实正文或附件名）
+- 实际保存正文记录数：**22**（输出 `正文CSV记录数： 22`）
+- 有可见文字的正文数：**22**（逐行检查 `正文` 列非空；长度最小 81、最大 2027、中位数 471）
+- 空正文或失败数及原因：**0**。最长 2027 字含多段换行；最短 81 字也是有效内容，未遇到纯图片导致的空正文（若遇到则按指导书如实注明，不要求 OCR）
+- 与阶段3邮件ID范围不同的原因：**一致**。两阶段都从收件箱顶部重新定位、按 `data-mailid` 采集；`mail_pages.csv` 与 `mail_details.csv` 均为 22 条，正文 CSV 的 `重复ID数： 0`
+- 原始CSV：`private_data/mail_details.csv`（已生成，39676 字节）
+- 公开CSV：`data/mail_details_public.csv`（已生成，6936 字节，7 列 22 行；正文为虚构段落，附件列仅 1 行有示例路径，未复制任何真实正文或附件名）
 
 | 样本 | 邮件代号 | 正文实际字符数 | 与详情可见文字是否一致 | 返回后能否继续 |
 |---|---|---|---|---|
-| 1 | 第 1 条 | 1661 | 一致 | 能，单元 11 连续处理 3 封无报错 |
-| 2 | 第 2 条 | 490 | 一致 | 能 |
-| 3 | 第 3 条 | 1605 | 一致 | 能 |
+| 1 | 第 1 条 | 1985 | 一致 | 能，连续处理 3 封无报错 |
+| 2 | 第 2 条 | 468 | 一致 | 能 |
+| 3 | 第 3 条 | 469 | 一致 | 能 |
 
 ![图 10　正文长度与正式采集统计](images/exp3_10_body.png)
 
-图 10：单元 11 试采 3 封的正文长度为 1661 / 490 / 1605（均远大于 0，正文列显示为"正文已脱敏"），单元 12 正式采集输出 `正文CSV记录数： 90`、`重复ID数： 0`。图中未出现任何真实姓名、邮箱或正文原文。
+图 10：补充单元试采 3 封的正文长度为 1985 / 468 / 469（均大于 0，正文列显示为"正文已脱敏"），正式采集输出 `正文CSV记录数： 22`、`正文非空数： 22`、`重复ID数： 0`。图中未出现任何真实姓名、邮箱或正文原文。
 
 说明：怎样确认保存的是正文，而不是主题、摘要或整个页面？正文含换行时怎样统计邮件记录数？
 
-答：三点确认。① 选择器指向详情页阅读窗格里专门装正文的 `div.mail-detail-content`，与列表行的 `.mail-subject`（主题）、`.mail-digest`（摘要预览）在 DOM 层级和 class 上都不同，不是同一个节点。② `inner_text()` 取的是该容器渲染后的文字，实测长度 93~2698 字、含多段换行，而主题/摘要只有几十字，且单元 11 的 3 封长度 1661 / 490 / 1605 与详情页可见文字量对应。③ 正文含换行时**绝不能用文本行数**统计邮件数，统一交给 pandas：`to_csv` 会把单元格内换行正确引用，`read_records()` 回读后 `len(detail_df)` 仍是 90 行（每行一封），`detail_df["邮件ID"].duplicated().sum()` 为 0；正文里有多少换行都不会把记录数算多。
+答：三点确认。① 外层 `.mail-detail-content` 与列表行的 `.mail-subject`（主题）、`.mail-digest`（摘要预览）不是同一个节点。② 新版正文位于 `.xmail-html-render-shadow-wrap > div` 的 Shadow DOM，补充单元用 `host.shadowRoot` 和 `TreeWalker` 读取可见文本，并排除样式与脚本；实测长度 81~2027 字、含多段换行，3 封试采长度 1985 / 468 / 469 与详情页可见文字量对应。③ 正文含换行时**绝不能用文本行数**统计邮件数，统一交给 pandas：`to_csv` 会正确引用单元格内换行，`read_records()` 回读后 `len(detail_df)` 仍是 22 行（每行一封），`detail_df["邮件ID"].duplicated().sum()` 为 0。
 
 ### 3. 选做：附件下载
 
-- 是否选做：**已选做**（单元 13，`In [43]`）
-- 选做试采CSV：`private_data/mail_attachments_trial.csv`（3 行，其中 2 行「附件文件」列非空）
-- 使用的附件类型：列表前 3 封中的 `.zip` 附件；文件名不写出，落盘时统一加 `01_`、`02_` 序号前缀
-- 成功下载文件数：**9 个 .zip**，分属 2 封邮件（一封 5 个、一封 4 个），落在 `private_data/attachments/<邮件ID>/<随机8位>/`
-- 文件大小及完成状态：全部下载完成，实测 33,214 ~ 42,769 字节；`expect_download` + `save_as` 会等待下载落盘后才返回
+- 是否选做：**已选做**（单元 13）
+- 选做试采CSV：`private_data/mail_attachments_trial.csv`（3 行，其中 1 行「附件文件」列非空，共 2 个文件）
+- 使用的附件类型：列表前 3 封中的 `.pdf` 附件；文件名不写出，落盘时统一加 `01_`、`02_` 序号前缀
+- 成功下载文件数：**2 个 .pdf**，分属 1 封邮件，落在 `private_data/attachments/<邮件ID>/<随机8位>/`
+- 文件大小及完成状态：全部下载完成，实测 22,595 ~ 22,609 字节；`expect_download` + `save_as` 会等待下载落盘后才返回
 - 没有附件的邮件如何处理：`cards = page.locator(ATTACH_CSS)`，`if await cards.count() == 0: return ""` → 附件列写空字符串，不建目录、不报错
 
-**选择器与下载流程（均经实测）**：`ATTACH_CSS = ".mail-detail-attach-card"`（每张附件卡片，实测命中 1 张、773 × 44），`DOWNLOAD_TEXT = "下载"`（卡片内按钮文字，唯一且可见）；用 `async with page.expect_download(timeout=90000)` **先监听再点击** `card.get_by_text(DOWNLOAD_TEXT, exact=True).click()`，再用 `download.suggested_filename` 取文件名、`download.save_as(target)` 落盘，路径按 `relative_to(PRIVATE)` 记入 CSV。另用一次真实下载预验证（`.zip`、74709 字节，存临时目录验证后删除）确认整条链路可用。
+**选择器与下载流程（均经实测）**：`ATTACH_CSS = ".mail-detail-attach-card"`（每张附件卡片，实测命中 1 张、773 × 44），`DOWNLOAD_TEXT = "下载"`（卡片内按钮文字，唯一且可见）；用 `async with page.expect_download(timeout=90000)` **先监听再点击** `card.get_by_text(DOWNLOAD_TEXT, exact=True).click()`，再用 `download.suggested_filename` 取文件名、`download.save_as(target)` 落盘，路径按 `relative_to(PRIVATE)` 记入 CSV。本次试采真实下载 2 个 `.pdf`（22,595、22,609 字节），确认整条链路可用。
 
-**一处需要如实说明的观察**：正式单元 13 的 `max_mails=3` 采的是列表最前 3 封，本次其中 2 封带附件、1 封没有；而一个按**列表索引**取第 28 封的临时诊断格输出 `附件数: 0`。原因是 `collect_batches()` 每次会 `inbox.click()` 并 `scrollTop = 0`，虚拟列表重新渲染后行顺序与可见区间改变，索引不是稳定标识 —— 正式代码一律用 `data-mailid` 定位，正是为了避开这个问题。该临时诊断格不属于作业内容，已删除，不影响单元 13 的结论。
+**一处需要如实说明的观察**：正式单元 13 的 `max_mails=3` 采的是列表最前 3 封，本次其中 1 封带附件、2 封没有。虚拟列表重新渲染后行顺序与可见区间可能改变，因此正式代码一律用 `data-mailid` 定位，不使用列表索引。
 
-⚠️ 9 个附件是真实文件，只保留在本地 `private_data/`，不上传 GitHub；公开 CSV 中附件列一律留空或写脱敏代号，不写真实文件名。
+⚠️ 2 个附件是真实文件，只保留在本地 `private_data/`，不上传 GitHub；公开 CSV 中附件列一律留空或写脱敏代号，不写真实文件名。
 
 ![图 11　选做：附件下载函数与试采结果](images/exp3_11_attach.png)
 
-图 11：单元 13 的完整 `download_attachments` 函数，红框标出 `ATTACH_CSS`、`cards.count() == 0` 提前返回、`page.expect_download(...)` 先监听再点击、`download.save_as(target)`；输出为试采 3 封的「附件文件」列（文件名与邮件ID 均打码）与本地落盘摘要（9 个 `.zip`、33,214—42,769 字节）。未展示任何真实文件名或邮箱。
+图 11：单元 13 的完整 `download_attachments` 函数，红框标出 `ATTACH_CSS`、`cards.count() == 0` 提前返回、`page.expect_download(...)` 先监听再点击、`download.save_as(target)`；输出为试采 3 封的「附件文件」列（文件名与邮件ID 均打码）与本地落盘摘要（2 个 `.pdf`、22,595—22,609 字节）。未展示任何真实文件名或邮箱。
 
 ## 问题与解决
 
@@ -270,8 +270,9 @@ basic_df.head(10)
   2. **单元 2 长时间无输出**：邮箱初始界面为英文，左侧是 `Inbox`，代码等的 `收件箱` 永不出现；且旧单元仍在 `wait_for(600000)` 中排队，新单元显示 `[*]` 却不执行。处理：把邮箱界面切为简体中文，点工具栏 ■ 中断清掉排队单元，F12 查得左侧容器为 `div.sidebar-menus`（旧版 `#folder` 不存在），填入后重跑输出 `登录成功`。
   3. **邮箱卡片在 F12 中搜不到**：卡片是悬停后延迟约 1.5 秒才动态创建、移开鼠标即从 DOM 移除的浮层，Elements 的 Ctrl+F 只能搜到摘要预览里的地址。处理：改用 Playwright 诊断格在页面内遍历 class 含 `popup/hover/card/float` 的容器，定位到 `.xmail-ui-popup-wrap` / `.xmail-cmp-account-card`，再在卡片内部找到只装邮箱地址的叶子 `.cmp-email-address`。
   4. **单元 5 从第 2 封起 `TimeoutError: waiting for locator(".cmp-email-address") to be visible`**：连到运行中的内核复刻连续 3 封流程，发现第 1、3 封卡片正常、第 2 封卡片根本没创建；对 5 个候选悬停元素各跑连续 5 封实测，`.mail-sender` 仅 3/5，`.xmail-cmp-account`、`.cmp-account-wrap`、`.cmp-account-nick`、`.senders-list` 均 5/5。把单元 3 的 `HOVER_CSS` 改为 `.xmail-cmp-account`（只改这一个填空值，未改指导书代码结构），用完整 `read_list_mail` 循环复测 `RECORDS_OK 10 FAILS []`，随后重跑单元 3、4、5 得到 `成功采集： 10`，单元 6 回读 10 行 4 列。
-  5. **单元 10 需要自己找正文容器与返回控件**：点开邮件后 URL 仍是 `#/list/1`、`page.frames` 只有 1 个，说明是同页阅读窗格而非新页面或 iframe。连内核枚举可见容器，找到唯一 `div.mail-detail-content`（1216 × 1573）和唯一「返回」按钮；实测点返回后 45 行列表恢复，据此填入 `BODY_CSS`、`BACK_TEXT`。另确认 `wait_for(state="attached")` 的必要性（正文必然超出视口），单元 11 / 12 分别采到 3 封与 90 封，正文 90/90 非空。
-  6. **单元 13 附件索引漂移**：最初按列表索引 28 找到带附件邮件并实测下载成功；单元 13 跑完后重新 `get_ids()` 再按索引 28 定位，读到的是另一封无附件邮件（输出 `附件数: 0`）。根因是 `collect_batches()` 每次 `inbox.click()` + `scrollTop = 0` 让虚拟列表重排，索引不稳定。处理：正式代码坚持用 `data-mailid` 定位（`get_row`），该临时诊断格删除；单元 13 本身按 `max_mails=3` 正常采到 3 封、下载 9 个 `.zip`。
+  5. **单元 10 需要自己找正文容器与返回控件**：点开邮件后 URL 仍是 `#/list/1`、`page.frames` 只有 1 个，说明是同页阅读窗格而非新页面或 iframe。连内核枚举可见容器，找到唯一 `div.mail-detail-content` 和唯一「返回」按钮，据此填入 `BODY_CSS`、`BACK_TEXT`。
+  6. **正文能显示但采集为空**：最初 `inner_text()` 读取 22 封均为空。诊断发现外层容器只有空壳，真正正文位于 `.xmail-html-render-shadow-wrap > div` 的 Shadow DOM。保留老师原代码，新增补充单元等待 `shadowRoot` 有文本，用 `TreeWalker` 排除 `style/script/noscript` 后读取；试采 3/3 非空，正式 22/22 非空。
+  7. **单元 13 附件索引漂移**：最初按列表索引 28 找到带附件邮件并实测下载成功；单元 13 跑完后重新 `get_ids()` 再按索引 28 定位，读到的是另一封无附件邮件（输出 `附件数: 0`）。根因是 `collect_batches()` 每次 `inbox.click()` + `scrollTop = 0` 让虚拟列表重排，索引不稳定。处理：正式代码坚持用 `data-mailid` 定位（`get_row`），该临时诊断格删除；单元 13 本身按 `max_mails=3` 正常采到 3 封、下载 2 个 `.pdf`。
 
 - 尚未解决的问题或未完成步骤：四个阶段与选做单元 13 的代码、数据、三份公开 CSV、11 张脱敏截图与报告抬头**均已完成**，无遗留的技术问题；提交前的输出清理也已完成（单元 5 / 6 / 11 / 13 中含真实邮件内容的输出已 Clear Outputs），GitHub 上的 Notebook、图片与数据均已核对可正常打开，学习通提交链接已备好待任务发布后提交。
 
@@ -283,17 +284,17 @@ basic_df.head(10)
 
 2. 为什么按邮件ID去重，而不按发件人或主题？结合自己的实测说明。
 
-   答：发件人和主题都可能重复 —— 本次采集的 10 封里就有多封来自同一发件人、主题完全相同，按它们去重会误删不同邮件；`data-mailid` 是列表行自带的唯一属性，同一封邮件无论滚动到哪一批都保持不变，因此适合作为跨批次去重键。第二阶段的 `get_ids()` 已用 `evaluate_all()` 一次读出整批 `data-mailid` 并在 `get_row()` 中按 ID 重新定位元素。第三阶段实测：3 批 31 / 30 / 29 共 90 条，`mail_pages.csv` 唯一 ID 90、重复 0；单元 9 用同一份 `seen_ids` 重放前 5 个 ID，新增 0 条且 `before == page_path.read_bytes()` 为 `True`。第四阶段独立重采 90 封，`mail_details.csv` 的 `duplicated().sum()` 同样为 0。单元 13 的索引漂移现象也反证了这一点：列表顺序会变，只有 `data-mailid` 稳定。
+   答：发件人和主题都可能重复 —— 本次采集的 10 封里就有多封来自同一发件人、主题完全相同，按它们去重会误删不同邮件；`data-mailid` 是列表行自带的唯一属性，同一封邮件无论滚动到哪一批都保持不变，因此适合作为跨批次去重键。第二阶段的 `get_ids()` 已用 `evaluate_all()` 一次读出整批 `data-mailid` 并在 `get_row()` 中按 ID 重新定位元素。第三阶段实测：3 批 9 / 6 / 7 共 22 条，`mail_pages.csv` 唯一 ID 22、重复 0；单元 9 用同一份 `seen_ids` 重放前 5 个 ID，新增 0 条且 `before == page_path.read_bytes()` 为 `True`。第四阶段按相同 ID 范围采集 22 封，`mail_details.csv` 的 `duplicated().sum()` 同样为 0。单元 13 的索引漂移现象也反证了这一点：列表顺序会变，只有 `data-mailid` 稳定。
 
 3. 列表摘要和详情正文有什么区别？返回列表后如何避免失效元素和漏采？
 
-   答：列表摘要（`.mail-digest`）只是一行的预览文字，通常几十字且被截断；详情正文是点开后阅读窗格里 `.mail-detail-content` 的完整内容，含多段换行，本次实测 93~2698 字（中位 482）。返回列表后旧的元素对象会失效：QQ 邮箱是虚拟列表，滚动或切换视图会卸载不可见行，若把 `locator` 存下来复用就会找不到节点。本实验的做法是：不保存元素对象，`get_ids()` 一次读出整批 `data-mailid`，每封用 `get_row(mail_id)` 重新定位；`read_detail()` 用 `finally` 保证一定点「返回」、`evaluate(... scrollTop, top)` 恢复到进入详情前的滚动位置，再 `get_row(mail_id).wait_for(state="attached")` 等该行重新挂载才继续下一封。这样既不会漏采，也不会把上一封的正文或悬停卡片串到下一封；90 封全部采到正文、重复 ID 为 0 就是验证结果。
+   答：列表摘要（`.mail-digest`）只是一行的预览文字，通常几十字且被截断；详情正文是点开后阅读窗格中的完整内容。新版 QQ 邮箱把正文放在 `.xmail-html-render-shadow-wrap > div` 的 Shadow DOM 中，需要穿透 `host.shadowRoot` 读取，本次实测 81~2027 字（中位 471）。返回列表后旧的元素对象会失效：QQ 邮箱是虚拟列表，滚动或切换视图会卸载不可见行。本实验不保存元素对象，而是按 `data-mailid` 重新定位；`read_detail_shadow()` 用 `finally` 保证一定点「返回」、恢复 `scrollTop`，再等待该行重新挂载。这样既不会漏采，也不会把上一封的正文串到下一封；22 封全部采到正文、重复 ID 为 0 就是验证结果。
 
 4. 结合所选工具，说明一次真实问题的定位与修改。若使用AI，写明哪些建议经过自己的运行核对。
 
    答：真实问题是单元 5 从第 2 封开始报 `TimeoutError: waiting for locator(".cmp-email-address") to be visible`，但第 1 封能成功。定位过程用了 Playwright 自身做诊断而非盲改代码：连到运行中的 Jupyter 内核，写一个临时诊断格逐个复刻 `read_list_mail` 的每一步（`TIME_CSS.hover()` → 等卡片 hidden → 滚动 → 等滚动停止 → hover → 等 visible），打印每一步 `EMAIL_CSS` 的元素数和 `is_visible()`；结果显示卡片是悬停后延迟约 1.5 秒动态创建的全局单例，第 2 封 hover 后元素数为 0 且 2.5 秒后仍未创建，说明 `mouseenter` 没被触发，而不是选择器写错或等待时间不够。再把 5 个候选元素各跑连续 5 封做对照实验，得到 `.mail-sender` `[1,0,1,1,0]`、其余四个 `[1,1,1,1,1]`；结合卡片类名 `.xmail-cmp-account-card` 判定应悬停账号组件本身。修改只动单元 3 一个填空值 `HOVER_CSS = ".xmail-cmp-account"`，指导书给出的函数结构、其余填空、单元 5 循环一字未改；改后完整循环 10 封零失败、CSV 回读 10 行 4 列。
 
-   AI 提供了选择器候选、诊断格思路与改法建议；**所有建议都经过本人运行核对**：F12 逐一查证 DOM 结构、每个单元亲自粘贴运行、5 个候选逐个实测对比、确认 10 封全通过后才采用，诊断格用完即删除，未采用"改代码结构"或"加额外代码行"的建议。第三、四阶段同样如此：`SCROLL_CSS` 由连内核枚举可滚动元素（实测 `clientHeight 822` / `scrollHeight 11475`）后确定；`.mail-detail-content`、「返回」、`.mail-detail-attach-card`、「下载」均在真实详情页逐一验证唯一性、可见性与一次真实下载后才填入。
+   AI 提供了选择器候选、诊断格思路与改法建议；**所有建议都经过本人运行核对**：F12 逐一查证 DOM 结构、每个单元亲自粘贴运行、5 个候选逐个实测对比、确认 10 封全通过后才采用。第三、四阶段同样如此：`SCROLL_CSS` 由连内核枚举可滚动元素后确定；正文为空时通过 Shadow DOM 诊断定位根因，保留老师原代码并新增补充单元，试采 3/3、正式 22/22 非空后才采用；附件选择器与下载流程也经过真实下载核对。
 
 ## 最终统一提交检查
 
@@ -309,4 +310,4 @@ basic_df.head(10)
 
 如使用AI，简述它帮助了什么，以及自己编写、修改、运行和核对了什么：
 
-答：AI 帮助分析了 QQ 邮箱的页面结构、给出了各字段选择器的定位思路和四个阶段的函数框架，并协助排查了英文界面导致登录等待超时、`HOVER_CSS` 悬停落点偏导致第 2 封起卡片等待超时两个问题。本人完成了全部代码的输入与运行：手机扫码登录并将界面切换为中文、F12 逐层查证 DOM 结构、试采 10 封并保存回读 CSV、3 批滚动采集 90 条并核对唯一 ID 90 / 重复 0、同一次运行内重放 5 个 ID 验证去重、试采 3 封正文后全量采集 90 封正文（90/90 非空、中位 482 字）、选做附件下载 9 个 .zip，并对第 1 / 5 / 10 条样本逐字段与网页核对后才定稿。
+答：AI 帮助分析了 QQ 邮箱的页面结构、给出了各字段选择器的定位思路和四个阶段的函数框架，并协助排查英文界面、悬停卡片不稳定以及正文 Shadow DOM 读取为空等问题。本人完成了全部代码的输入与运行：手机扫码登录并切换中文、F12 查证 DOM、试采 10 封并保存回读 CSV、3 批滚动采集 22 条并核对唯一 ID 22 / 重复 0、重放 5 个 ID 验证去重、试采 3 封正文后全量采集 22 封（22/22 非空、中位 471 字）、选做下载 2 个 .pdf，并对样本与网页核对后定稿。
