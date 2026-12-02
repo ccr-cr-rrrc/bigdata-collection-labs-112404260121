@@ -31,7 +31,7 @@
 
 ![图 1　环境成功运行与工具版本](images/exp3_01_env.png)
 
-图 1：两个课程容器（Jupyter 工作区与 noVNC 显示服务）均为 healthy，JupyterLab 中可见 `workspace/lab03/qqmail_lab03_playwright.ipynb`，并给出 Playwright 1.62.0 / Python 3.12.3 的版本信息。图中地址栏的 `token=` 与 noVNC 的 `#password=` 认证串已裁掉或打码，不含任何连接凭据。
+图 1：两个课程容器（Jupyter 工作区与 noVNC 显示服务）均为 healthy，JupyterLab 中可见 `workspace/lab03/qqmail_lab03_playwright.ipynb`，并给出 Playwright 1.62.0 / Python 3.12.3 的版本信息。图中地址栏与 noVNC 的认证参数已裁掉或打码，不含任何连接凭据。
 
 ### 2. 扫码与登录判断
 
@@ -306,7 +306,7 @@ basic_df.head(10)
 
 数据和截图的脱敏方法；各CSV之间怎样保持ID及字段对应关系：
 
-答：脱敏方法 —— 截图先裁掉或打码浏览器地址栏（Jupyter 的 `token=`、noVNC 的 `#password=`），再打码邮件列表、CSV 表格中的发件人、邮箱地址、主题、正文；报告里的样本只用"第 N 条"等位置代号，公开 CSV 用脱敏代号或中性假值替换四个字段，绝不把 `private_data/` 的原始 CSV 复制进提交目录。附件同理：`private_data/attachments/` 只在本地保存，公开 CSV 中附件列一律留空或写脱敏代号，不写真实文件名。ID 对应关系 —— 以列表行的 `data-mailid` 作为唯一键：第二阶段按指导书 `BASIC_COLUMNS` 只输出 4 列（不含邮件ID），第三阶段 `mail_pages.csv` 起保留"邮件ID"列（5 列），第四阶段 `mail_details.csv` 为 7 列（含正文、附件文件），选做的 `mail_attachments_trial.csv` 同为 7 列；跨 CSV 关联一律按"邮件ID"匹配，不按发件人、主题或列表索引匹配；每次采集都用 `get_ids()` 重新读取整批 ID、按 ID 重新定位行，避免列表刷新后旧元素失效导致字段串位。
+答：脱敏方法 —— 截图先裁掉或打码浏览器地址栏（浏览器地址栏中的认证参数），再打码邮件列表、CSV 表格中的发件人、邮箱地址、主题、正文；报告里的样本只用"第 N 条"等位置代号，公开 CSV 用脱敏代号或中性假值替换四个字段，绝不把 `private_data/` 的原始 CSV 复制进提交目录。附件同理：`private_data/attachments/` 只在本地保存，公开 CSV 中附件列一律留空或写脱敏代号，不写真实文件名。ID 对应关系 —— 以列表行的 `data-mailid` 作为唯一键：第二阶段按指导书 `BASIC_COLUMNS` 只输出 4 列（不含邮件ID），第三阶段 `mail_pages.csv` 起保留"邮件ID"列（5 列），第四阶段 `mail_details.csv` 为 7 列（含正文、附件文件），选做的 `mail_attachments_trial.csv` 同为 7 列；跨 CSV 关联一律按"邮件ID"匹配，不按发件人、主题或列表索引匹配；每次采集都用 `get_ids()` 重新读取整批 ID、按 ID 重新定位行，避免列表刷新后旧元素失效导致字段串位。
 
 如使用AI，简述它帮助了什么，以及自己编写、修改、运行和核对了什么：
 
